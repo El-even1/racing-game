@@ -6,9 +6,11 @@
 
 An original top-down circuit racer that runs a three-round championship
 across one desert day. **Dustline Canyon** at noon: red rock, two river
-bridges, a grandstand start straight and the Redwall hairpin. **Copper
+bridges, a grandstand start straight, the spiked Redwall hairpin at the
+east end and a chicane pair on the climb. **Copper
 Mesa Switchbacks** at sunset: tighter, warmer, longer shadows. **Saltflat
-Nightfall** at twilight: a fast sweeper under indigo dusk where every car
+Nightfall** at twilight: an elongated paperclip — a kinked main straight,
+a tight end hairpin and an S-chicane — under indigo dusk where every car
 throws real headlight cones and the grandstand floodlights come on.
 F1-style points (10-8-6-5-4-3-2-1) carry across the three rounds.
 

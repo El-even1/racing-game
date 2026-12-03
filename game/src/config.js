@@ -78,11 +78,13 @@ export const CIRCUITS = [
     id: 'dustline',
     name: 'DUSTLINE CANYON',
     badge: 'NOON',
+    // A tall canyon loop: bridge straight, the spiked Redwall hairpin at
+    // the east end, a climbing return over the river, a chicane pair up top.
     points: [
-      [520, 1500], [1100, 1565], [1700, 1505], [2150, 1425],
-      [2450, 1180], [2525, 880], [2385, 640], [2050, 700],
-      [1750, 520], [1350, 430], [950, 470], [620, 620],
-      [430, 900], [405, 1200], [560, 1335],
+      [520, 1490], [1050, 1545], [1500, 1500], [1900, 1470],
+      [2300, 1430], [2500, 1300], [2380, 1160], [2030, 1120],
+      [1650, 1010], [1330, 900], [1050, 640], [790, 495],
+      [565, 640], [430, 800], [415, 1080], [480, 1330],
     ],
     river: [
       [1230, -80], [1360, 420], [1180, 950], [1420, 1480], [1270, 2080],
@@ -119,10 +121,14 @@ export const CIRCUITS = [
     id: 'saltflat',
     name: 'SALTFLAT NIGHTFALL',
     badge: 'TWILIGHT',
+    // An elongated paperclip: kinked main straight, a tight hairpin at the
+    // east end, an S-chicane on the return straight, one west sweeper.
     points: [
-      [500, 1400], [1100, 1520], [1800, 1500], [2400, 1330],
-      [2620, 950], [2400, 600], [1900, 430], [1300, 380],
-      [800, 470], [480, 760], [420, 1080],
+      [540, 1505], [1000, 1520], [1420, 1455], [1780, 1525],
+      [2200, 1495], [2520, 1420], [2635, 1300], [2505, 1185],
+      [2240, 1110], [1930, 1130], [1670, 1270], [1410, 1115],
+      [1130, 1160], [820, 1075], [600, 1115], [455, 1245],
+      [440, 1400],
     ],
     river: [],
     grandstand: { x: 900, y: 1660, width: 560, height: 92, angle: -0.02 },

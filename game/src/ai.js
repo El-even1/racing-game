@@ -55,7 +55,7 @@ export function driveAI(car, driver, track, cars, playerProgress) {
   const input = car.input;
   const speed = forwardSpeed(car);
   const scale = (driver.race && driver.race.meet ? driver.race.meet.aiScale : 1) || 1;
-  const look = 10 + Math.floor(Math.abs(speed) / 16);
+  const look = 20 + Math.floor(Math.abs(speed) / 8);
   const count = track.samples.length;
   const targetIndex = (car.sample + look) % count;
   const s = track.samples[targetIndex];
@@ -70,7 +70,7 @@ export function driveAI(car, driver, track, cars, playerProgress) {
 
   input.steer = Math.max(-1, Math.min(1, error * 2.6));
 
-  const bend = Math.max(bendAhead(track, car.sample, 16), bendAhead(track, car.sample, 30) * 0.85);
+  const bend = Math.max(bendAhead(track, car.sample, 32), bendAhead(track, car.sample, 60) * 0.85);
   const cornerSpeed = car.topSpeed * driver.skill * scale * (1 - bend * (1 - driver.nerve) * 1.55);
   let throttle = speed < cornerSpeed ? 1 : 0;
   // The Late Braker tolerates far more overspeed before it touches the pedal.

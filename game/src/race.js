@@ -10,7 +10,7 @@
 // owns the state and steps it at a fixed rate.
 
 import { CIRCUITS, GARAGE, POINTS, RACE, ROSTER, STEP } from './config.js';
-import { buildTrack, distanceAt, nearestSample } from './track.js';
+import { buildTrack, distanceAt, nearestSample, SAMPLE_SPACING } from './track.js';
 import { forwardSpeed, makeCar, placeOnGrid, separateCars, stepCar } from './car.js';
 import { driveAI, makeDriver } from './ai.js';
 import { makeRandom } from './random.js';
@@ -72,7 +72,7 @@ export function gridPositions(race) {
     const row = Math.floor(slot / 2);
     const column = slot % 2 === 0 ? -27 : 27;
     const behind = 52 + row * 50;
-    const sampleIndex = ((0 - Math.round(behind / 6)) % count + count) % count;
+    const sampleIndex = ((0 - Math.round(behind / SAMPLE_SPACING)) % count + count) % count;
     placeOnGrid(car, race.track, sampleIndex, column);
     car.lap = 0;
     car.gate = 0;

@@ -11,7 +11,12 @@ import { makeRandom, range } from './random.js';
 
 export const HALF_WIDTH = 58;
 
-const SAMPLE_SPACING = 6;
+// Centreline samples sit 3 units apart: fine enough that the heading
+// changes only a few degrees per sample even at the hairpins, so the road
+// the renderer strokes through them reads as a curve, not a chain of
+// chords. Every window in the game that counts samples was sized against
+// this spacing in world units (bend ±54, lookahead, braking boards…).
+export const SAMPLE_SPACING = 3;
 
 /** One point of the smoothed centreline, with its direction of travel. */
 function splinePoint(points, t) {
@@ -64,10 +69,17 @@ function wrapAngle(a) {
  */
 export function buildTrack(seed, circuit = CIRCUITS[0]) {
   const points = circuit.points;
+  // Evaluate the spline densely — a rough point every ~1.5 units — so the
+  // even resample below traces the true curve. Sparse spline points would
+  // leave the centreline a polygon of long chords, worst at the hairpins.
   const rough = [];
-  const stepsPerSpan = 40;
-  for (let i = 0; i < points.length * stepsPerSpan; i += 1) {
-    rough.push(splinePoint(points, i / stepsPerSpan));
+  const n = points.length;
+  for (let span = 0; span < n; span += 1) {
+    const a = points[span];
+    const b = points[(span + 1) % n];
+    const chord = Math.hypot(b[0] - a[0], b[1] - a[1]);
+    const steps = Math.max(24, Math.ceil(chord / 1.5));
+    for (let j = 0; j < steps; j += 1) rough.push(splinePoint(points, span + j / steps));
   }
   // Resample at an even spacing so distance along the lap is honest.
   const samples = [];
@@ -96,11 +108,11 @@ export function buildTrack(seed, circuit = CIRCUITS[0]) {
     a.dist = length;
     a.bridge = distanceToRiver(circuit.river, a.x, a.y) < HALF_WIDTH + 46;
   }
-  // Bend sharpness per sample: how much the heading changes across a car
-  // length either side, and which way it turns (+1 = toward the normal).
+  // Bend sharpness per sample: how much the heading changes across the
+  // 54 units either side, and which way it turns (+1 = toward the normal).
   for (let i = 0; i < count; i += 1) {
-    const a = samples[(i - 9 + count) % count].angle;
-    const b = samples[(i + 9) % count].angle;
+    const a = samples[(i - 18 + count) % count].angle;
+    const b = samples[(i + 18) % count].angle;
     const diff = wrapAngle(b - a);
     samples[i].bend = Math.min(1, Math.abs(diff) / 1.25);
     samples[i].turn = Math.sign(diff);
@@ -123,7 +135,7 @@ export function nearestSample(track, x, y, hint) {
   const count = track.samples.length;
   let best = hint;
   let bestDist = Infinity;
-  for (let step = -14; step <= 40; step += 1) {
+  for (let step = -28; step <= 80; step += 1) {
     const index = ((hint + step) % count + count) % count;
     const s = track.samples[index];
     const d = (s.x - x) * (s.x - x) + (s.y - y) * (s.y - y);
@@ -151,7 +163,7 @@ export function bendAhead(track, index, ahead) {
   const count = track.samples.length;
   let bend = 0;
   let turn = 0;
-  for (let step = 4; step <= ahead; step += 4) {
+  for (let step = 8; step <= ahead; step += 8) {
     const s = track.samples[(index + step) % count];
     if (s.bend > bend) { bend = s.bend; turn = s.turn; }
   }
@@ -165,7 +177,7 @@ function layDecorations(seed, samples, circuit) {
   const items = [];
   const g = circuit.grandstand;
   const clearOf = (x, y, room) => {
-    for (let i = 0; i < samples.length; i += 9) {
+    for (let i = 0; i < samples.length; i += 18) {
       const s = samples[i];
       if (Math.hypot(s.x - x, s.y - y) < HALF_WIDTH + room) return false;
     }
@@ -216,7 +228,7 @@ function layFurniture(samples) {
   peaks.sort((a, b) => samples[b].bend - samples[a].bend);
   const kept = [];
   for (const p of peaks) {
-    if (kept.every((k) => Math.min(Math.abs(k - p), count - Math.abs(k - p)) > 90)) kept.push(p);
+    if (kept.every((k) => Math.min(Math.abs(k - p), count - Math.abs(k - p)) > 180)) kept.push(p);
   }
   for (const p of kept) {
     const s = samples[p];
@@ -225,7 +237,7 @@ function layFurniture(samples) {
       kind: 'chevrons', x: s.x + s.nx * outside * (HALF_WIDTH + 30), y: s.y + s.ny * outside * (HALF_WIDTH + 30),
       angle: s.angle, dir: s.turn || 1,
     });
-    for (const [back, text] of [[46, '100'], [24, '50']]) {
+    for (const [back, text] of [[92, '100'], [48, '50']]) {
       const b = samples[(p - back + count) % count];
       items.push({
         kind: 'board', text, x: b.x + b.nx * outside * (HALF_WIDTH + 24), y: b.y + b.ny * outside * (HALF_WIDTH + 24),
@@ -237,7 +249,7 @@ function layFurniture(samples) {
   if (kept.length) items.push({ kind: 'tyrewall', index: kept[0], side: -(samples[kept[0]].turn || 1) });
   // Banners face the road from alternate sides of the long straights.
   let banner = 0;
-  for (let i = 160; i < count; i += 330) {
+  for (let i = 320; i < count; i += 660) {
     const s = samples[i];
     if (s.bend > 0.1) continue;
     const side = banner % 2 === 0 ? 1 : -1;
@@ -248,6 +260,18 @@ function layFurniture(samples) {
     banner += 1;
   }
   return items;
+}
+
+/**
+ * The circuit's smoothed outline — the spline itself at a fine step, for
+ * the title-screen thumbnails, which must show the loop the driver races,
+ * not the polygon of control points it was drawn through.
+ */
+export function circuitOutline(circuit, stepsPerSpan = 20) {
+  const pts = [];
+  const n = circuit.points.length;
+  for (let i = 0; i < n * stepsPerSpan; i += 1) pts.push(splinePoint(circuit.points, i / stepsPerSpan));
+  return pts;
 }
 
 export { PALETTE };

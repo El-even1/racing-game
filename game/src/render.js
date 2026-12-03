@@ -362,25 +362,52 @@ function blob(ctx, rx, ry, points) {
   ctx.closePath();
 }
 
+/**
+ * A closed path that runs through the midpoints of consecutive points and
+ * bends around each point with a quadratic curve: the stroke follows a
+ * true curve, so road edges never read as a chain of straight chords.
+ */
+function smoothClosedPath(ctx, pts) {
+  const n = pts.length;
+  ctx.beginPath();
+  ctx.moveTo((pts[n - 1].x + pts[0].x) / 2, (pts[n - 1].y + pts[0].y) / 2);
+  for (let i = 0; i < n; i += 1) {
+    const p = pts[i];
+    const q = pts[(i + 1) % n];
+    ctx.quadraticCurveTo(p.x, p.y, (p.x + q.x) / 2, (p.y + q.y) / 2);
+  }
+  ctx.closePath();
+}
+
+/** The open-path twin of smoothClosedPath, for one kerb block's run. */
+function smoothOpenPath(ctx, pts) {
+  ctx.beginPath();
+  ctx.moveTo((pts[0].x + pts[1].x) / 2, (pts[0].y + pts[1].y) / 2);
+  for (let i = 1; i < pts.length - 1; i += 1) {
+    const p = pts[i];
+    const q = pts[i + 1];
+    ctx.quadraticCurveTo(p.x, p.y, (p.x + q.x) / 2, (p.y + q.y) / 2);
+  }
+}
+
 function drawRoad(ctx, track) {
   const samples = track.samples;
+  const count = samples.length;
   const closed = (draw) => {
-    ctx.beginPath();
-    samples.forEach((s, i) => (i === 0 ? ctx.moveTo(s.x, s.y) : ctx.lineTo(s.x, s.y)));
-    ctx.closePath();
+    smoothClosedPath(ctx, samples);
     draw();
   };
   ctx.lineJoin = 'round';
-  // Kerbs: alternating terracotta and cream segments under the asphalt edge.
-  const segment = 9;
-  for (let i = 0; i < samples.length; i += segment) {
+  // Kerbs: alternating terracotta and cream blocks under the asphalt edge,
+  // each block stroked as a smoothed run of the centreline (one sample of
+  // overrun each side, so neighbouring blocks meet on the same curve).
+  const segment = 18;
+  ctx.lineWidth = HALF_WIDTH * 2 + 15;
+  for (let i = 0; i < count; i += segment) {
     ctx.strokeStyle = Math.floor(i / segment) % 2 === 0 ? P.kerbB : P.kerbA;
-    ctx.lineWidth = HALF_WIDTH * 2 + 15;
-    ctx.beginPath();
-    for (let j = 0; j <= segment; j += 1) {
-      const s = samples[(i + j) % samples.length];
-      if (j === 0) ctx.moveTo(s.x, s.y); else ctx.lineTo(s.x, s.y);
-    }
+    const run = [];
+    for (let j = -1; j <= segment; j += 1) run.push(samples[((i + j) % count + count) % count]);
+    smoothOpenPath(ctx, run);
     ctx.stroke();
   }
   // Asphalt.
@@ -395,17 +422,12 @@ function drawRoad(ctx, track) {
   ctx.strokeStyle = 'rgba(255,240,210,0.05)';
   ctx.lineWidth = HALF_WIDTH * 1.1;
   closed(() => ctx.stroke());
-  // Edge lines.
+  // Edge lines, offset from the centreline and smoothed the same way.
   for (const side of [-1, 1]) {
     ctx.strokeStyle = 'rgba(245,239,226,0.75)';
     ctx.lineWidth = 3.4;
-    ctx.beginPath();
-    samples.forEach((s, i) => {
-      const x = s.x + s.nx * side * (HALF_WIDTH - 5);
-      const y = s.y + s.ny * side * (HALF_WIDTH - 5);
-      if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
-    });
-    ctx.closePath();
+    const edge = samples.map((s) => ({ x: s.x + s.nx * side * (HALF_WIDTH - 5), y: s.y + s.ny * side * (HALF_WIDTH - 5) }));
+    smoothClosedPath(ctx, edge);
     ctx.stroke();
   }
   drawBridges(ctx, track);
@@ -468,7 +490,7 @@ function drawStartLine(ctx, track) {
 function drawGantry(ctx, track) {
   // A timber start gantry just past the line: two posts and a crossbar with
   // three light pods, drawn in the road's own frame (x along travel).
-  const s = track.samples[6];
+  const s = track.samples[12];
   ctx.save();
   ctx.translate(s.x, s.y);
   ctx.rotate(s.angle);
@@ -566,7 +588,7 @@ function drawBanner(ctx, item) {
 function drawTyreWall(ctx, track, item) {
   const samples = track.samples;
   const count = samples.length;
-  for (let step = -16; step <= 16; step += 3) {
+  for (let step = -32; step <= 32; step += 6) {
     const s = samples[(item.index + step + count) % count];
     const x = s.x + s.nx * item.side * (HALF_WIDTH + 17);
     const y = s.y + s.ny * item.side * (HALF_WIDTH + 17);

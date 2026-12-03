@@ -9,7 +9,7 @@
 
 import { CIRCUITS, DIFFICULTY, GARAGE, RACE, VIEW } from './config.js';
 import { PHASE, formatTime, playerPlace, standings } from './race.js';
-import { bendAhead } from './track.js';
+import { bendAhead, circuitOutline } from './track.js';
 import { drawCar, forwardSpeed } from './car.js';
 
 const INK = '#fff8ea';
@@ -55,7 +55,7 @@ function minimapPoints(track) {
   const scale = Math.min(w / (maxX - minX), h / (maxY - minY));
   track.minimap = {
     w, h,
-    points: track.samples.filter((_, i) => i % 6 === 0).map((s) => [(s.x - minX) * scale + (w - (maxX - minX) * scale) / 2, (s.y - minY) * scale + (h - (maxY - minY) * scale) / 2]),
+    points: track.samples.filter((_, i) => i % 12 === 0).map((s) => [(s.x - minX) * scale + (w - (maxX - minX) * scale) / 2, (s.y - minY) * scale + (h - (maxY - minY) * scale) / 2]),
     toMap: (x, y) => [(x - minX) * scale + (w - (maxX - minX) * scale) / 2, (y - minY) * scale + (h - (maxY - minY) * scale) / 2],
   };
   return track.minimap;
@@ -215,7 +215,7 @@ export function drawHUD(ctx, race) {
 
   // Corner-ahead warning, top-centre: name the bend before it names you.
   if (race.phase === PHASE.RACING) {
-    const ahead = bendAhead(race.track, player.sample, 34);
+    const ahead = bendAhead(race.track, player.sample, 68);
     if (ahead.bend > 0.52) {
       const text = `${ahead.turn > 0 ? '▶' : '◀'} ${ahead.bend > 0.8 ? 'HAIRPIN' : 'SHARP'} ${ahead.turn > 0 ? 'RIGHT' : 'LEFT'}`;
       panel(ctx, VIEW.width / 2 - 84, 16, 168, 34, 9);
@@ -399,28 +399,30 @@ export function drawTitle(ctx, race, ui) {
   label(ctx, '↑↓←→ OR CLICK TO CHOOSE  ·  ENTER TO START  ·  DRIVE WASD/ARROWS  ·  SPACE HANDBRAKE  ·  SHIFT NITRO  ·  P PAUSE', VIEW.width / 2, VIEW.height - 14, 12, DIM, 'center', 600);
 }
 
-/** A circuit's control-point loop, shrunk into a card as its thumbnail. */
+/** A circuit's smoothed spline loop, shrunk into a card as its thumbnail. */
 function drawCircuitThumb(ctx, circuit, x, y, w, h) {
+  const outline = circuitOutline(circuit);
   let minX = Infinity; let minY = Infinity; let maxX = -Infinity; let maxY = -Infinity;
-  for (const [px, py] of circuit.points) {
-    minX = Math.min(minX, px); maxX = Math.max(maxX, px);
-    minY = Math.min(minY, py); maxY = Math.max(maxY, py);
+  for (const p of outline) {
+    minX = Math.min(minX, p.x); maxX = Math.max(maxX, p.x);
+    minY = Math.min(minY, p.y); maxY = Math.max(maxY, p.y);
   }
   const scale = Math.min(w / (maxX - minX), h / (maxY - minY));
+  const mapX = (px) => x + (px - minX) * scale + (w - (maxX - minX) * scale) / 2;
+  const mapY = (py) => y + (py - minY) * scale + (h - (maxY - minY) * scale) / 2;
   ctx.strokeStyle = 'rgba(255,248,234,0.92)';
   ctx.lineWidth = 2.4;
+  ctx.lineJoin = 'round';
   ctx.beginPath();
-  circuit.points.forEach(([px, py], i) => {
-    const mx = x + (px - minX) * scale + (w - (maxX - minX) * scale) / 2;
-    const my = y + (py - minY) * scale + (h - (maxY - minY) * scale) / 2;
-    if (i === 0) ctx.moveTo(mx, my); else ctx.lineTo(mx, my);
+  outline.forEach((p, i) => {
+    if (i === 0) ctx.moveTo(mapX(p.x), mapY(p.y)); else ctx.lineTo(mapX(p.x), mapY(p.y));
   });
   ctx.closePath();
   ctx.stroke();
-  const [sx, sy] = circuit.points[0];
+  const start = outline[0];
   ctx.fillStyle = GOLD;
   ctx.beginPath();
-  ctx.arc(x + (sx - minX) * scale + (w - (maxX - minX) * scale) / 2, y + (sy - minY) * scale + (h - (maxY - minY) * scale) / 2, 3.4, 0, Math.PI * 2);
+  ctx.arc(mapX(start.x), mapY(start.y), 3.4, 0, Math.PI * 2);
   ctx.fill();
 }
 

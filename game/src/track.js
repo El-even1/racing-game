@@ -2,7 +2,7 @@
 // a Catmull-Rom spline and sampled into short segments the rest of the game
 // measures against — where the road is, how sharply it bends, how far along
 // a car has travelled, where the river runs under the bridges, and where
-// the mesas, cacti, grandstand and trackside furniture stand. Three loops
+// the mesas, cacti, grandstand and trackside furniture stand. Four loops
 // ship in config.js (the Sun-to-Dusk championship); this module builds any
 // of them from its definition.
 

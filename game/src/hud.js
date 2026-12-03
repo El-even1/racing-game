@@ -231,6 +231,7 @@ export function drawHUD(ctx, race) {
       const tier = player.driftTier;
       label(ctx, `DRIFT TIER ${tier} — CHARGE x${(1 + 0.3 * (tier - 1)).toFixed(1)}`, 20, VIEW.height - 22, 14, TIER_COLOURS[tier], 'left', 800);
     }
+    else if (race.ghostNow) label(ctx, 'GHOST ON TRACK — YOUR BEST LAP RIDES WITH YOU', 20, VIEW.height - 22, 14, '#a5d8ff', 'left', 800);
   }
 
   // Centre message (FINAL LAP, LAP 2…).
@@ -264,7 +265,7 @@ export function drawCountdown(ctx, race) {
 
 export const TITLE_LAYOUT = (() => {
   const cars = GARAGE.map((_, i) => ({ x: 136 + i * 256, y: 208, w: 240, h: 128 }));
-  const circuits = CIRCUITS.map((_, i) => ({ x: 144 + i * 336, y: 452, w: 320, h: 106 }));
+  const circuits = CIRCUITS.map((_, i) => ({ x: 20 + i * 316, y: 452, w: 292, h: 106 }));
   const mode = [{ x: 380, y: 586, w: 250, h: 40 }, { x: 650, y: 586, w: 250, h: 40 }];
   const difficulty = DIFFICULTY.map((_, i) => ({ x: 470 + i * 118, y: 640, w: 106, h: 34 }));
   const start = { x: 480, y: 696, w: 320, h: 52 };
@@ -315,7 +316,7 @@ export function drawTitle(ctx, race, ui) {
 
   label(ctx, 'DUSTLINE GP', VIEW.width / 2, 108, 78, GOLD, 'center', 900);
   label(ctx, 'S U N - T O - D U S K   C H A M P I O N S H I P', VIEW.width / 2, 140, 21, INK, 'center', 800);
-  label(ctx, 'Three circuits, three lights, one crown — noon canyon, sunset mesas, twilight salt.', VIEW.width / 2, 168, 15.5, DIM, 'center', 600);
+  label(ctx, 'Four circuits, four lights, one crown — noon canyon, sunset mesas, twilight salt, storm coast.', VIEW.width / 2, 168, 15.5, DIM, 'center', 600);
 
   // The garage: four chassis, one of them yours.
   focusMark(ctx, ui.focus, 'car', 104, 232);
@@ -346,10 +347,10 @@ export function drawTitle(ctx, race, ui) {
   statBar(ctx, 744, 362, 176, 'GRIP', pick.grip / 7.6);
   label(ctx, pick.blurb, VIEW.width / 2, 394, 12.5, DIM, 'center', 600);
 
-  // The circuits: in a Grand Prix they are the route, rounds 1-2-3; in a
+  // The circuits: in a Grand Prix they are the route, rounds 1-2-3-4; in a
   // single race the highlighted card is the one you run.
-  focusMark(ctx, ui.focus, 'circuit', 112, 476);
-  label(ctx, ui.mode === 'gp' ? 'THE ROUTE' : 'CIRCUIT', 144, 440, 13, DIM, 'left', 800);
+  focusMark(ctx, ui.focus, 'circuit', 8, 476);
+  label(ctx, ui.mode === 'gp' ? 'THE ROUTE' : 'CIRCUIT', 20, 440, 13, DIM, 'left', 800);
   TITLE_LAYOUT.circuits.forEach((rect, i) => {
     const circuit = CIRCUITS[i];
     const selected = ui.mode === 'gp' || ui.circuitIndex === i;
@@ -361,15 +362,15 @@ export function drawTitle(ctx, race, ui) {
       ctx.roundRect(rect.x, rect.y, rect.w, rect.h, 12);
       ctx.stroke();
     }
-    drawCircuitThumb(ctx, circuit, rect.x + 16, rect.y + 14, 120, 78);
-    label(ctx, circuit.name, rect.x + 148, rect.y + 38, 12.5, selected ? '#ffffff' : DIM, 'left', 800);
-    label(ctx, circuit.badge, rect.x + 148, rect.y + 60, 12, GOLD, 'left', 800);
-    label(ctx, ui.mode === 'gp' ? `ROUND ${i + 1} OF 3` : (ui.circuitLengths[i] ?? ''), rect.x + 148, rect.y + 82, 11.5, DIM, 'left', 600);
+    drawCircuitThumb(ctx, circuit, rect.x + 12, rect.y + 15, 96, 76);
+    label(ctx, circuit.name, rect.x + 118, rect.y + 38, 11, selected ? '#ffffff' : DIM, 'left', 800);
+    label(ctx, circuit.badge, rect.x + 118, rect.y + 60, 11.5, GOLD, 'left', 800);
+    label(ctx, ui.mode === 'gp' ? `ROUND ${i + 1} OF ${CIRCUITS.length}` : (ui.circuitLengths[i] ?? ''), rect.x + 118, rect.y + 82, 11, DIM, 'left', 600);
   });
 
   // Mode and difficulty pills.
   focusMark(ctx, ui.focus, 'mode', 348, 612);
-  const modeNames = ['GRAND PRIX — 3 RACES', 'SINGLE RACE'];
+  const modeNames = ['GRAND PRIX — 4 RACES', 'SINGLE RACE'];
   TITLE_LAYOUT.mode.forEach((rect, i) => {
     const value = i === 0 ? 'gp' : 'single';
     const selected = ui.mode === value;
@@ -436,7 +437,7 @@ export function drawResults(ctx, race) {
   const isGP = race.meet.mode === 'gp';
   const placeWord = ['1ST', '2ND', '3RD', '4TH', '5TH', '6TH', '7TH', '8TH'][result.place - 1];
   label(ctx, `FINISH — ${placeWord}`, VIEW.width / 2, 84, 50, GOLD, 'center', 900);
-  label(ctx, `${race.circuit.name} — ${race.circuit.badge}${isGP ? `  ·  ROUND ${race.meet.round + 1} OF 3` : ''}  ·  TOTAL ${formatTime(result.totalTime)}  ·  BEST LAP ${formatTime(result.bestLap)}`, VIEW.width / 2, 116, 16, INK, 'center', 700);
+  label(ctx, `${race.circuit.name} — ${race.circuit.badge}${isGP ? `  ·  ROUND ${race.meet.round + 1} OF ${CIRCUITS.length}` : ''}  ·  TOTAL ${formatTime(result.totalTime)}  ·  BEST LAP ${formatTime(result.bestLap)}`, VIEW.width / 2, 116, 16, INK, 'center', 700);
 
   drawPodium(ctx, result);
   drawResultsTable(ctx, result, isGP);
@@ -450,7 +451,7 @@ export function drawResults(ctx, race) {
 
   const blink = Math.floor(race.phaseTime * 1.6) % 2 === 0;
   let prompt = 'PRESS ENTER OR CLICK TO RACE AGAIN';
-  if (isGP && race.meet.round < 2) prompt = `PRESS ENTER — NEXT ROUND: ${CIRCUITS[race.meet.round + 1].name}`;
+  if (isGP && race.meet.round < CIRCUITS.length - 1) prompt = `PRESS ENTER — NEXT ROUND: ${CIRCUITS[race.meet.round + 1].name}`;
   else if (isGP) prompt = `${result.champion[0].name} TAKES THE SUN-TO-DUSK CROWN — PRESS ENTER FOR THE TITLE SCREEN`;
   if (blink) label(ctx, prompt, VIEW.width / 2, 742, 17, '#ffffff', 'center', 900);
 }

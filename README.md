@@ -4,7 +4,7 @@
 [![Rank](https://make.fun/badge/best-racing-game-20261202-2000/El-even1/racing-game/rank.svg)](https://make.fun/bounty/best-racing-game-20261202-2000)
 [![Reward](https://make.fun/badge/best-racing-game-20261202-2000/El-even1/racing-game/reward.svg)](https://make.fun/bounty/best-racing-game-20261202-2000)
 
-An original top-down circuit racer that runs a three-round championship
+An original top-down circuit racer that runs a four-round championship
 across one desert day. **Dustline Canyon** at noon: red rock, two river
 bridges, a grandstand start straight, the spiked Redwall hairpin at the
 east end and a chicane pair on the climb. **Copper
@@ -12,13 +12,19 @@ Mesa Switchbacks** at sunset: tighter, warmer, longer shadows. **Saltflat
 Nightfall** at twilight: an elongated paperclip — a kinked main straight,
 a tight end hairpin and an S-chicane — under indigo dusk where every car
 throws real headlight cones and the grandstand floodlights come on.
-F1-style points (10-8-6-5-4-3-2-1) carry across the three rounds.
+**Monsoon Coast** closes the day: a night finale in driving rain — a
+causeway straight over a tidal channel, an east-end hairpin, shore
+S-curves, spray off every tyre, standing water on the road, and grip
+reduced for the whole field at once.
+F1-style points (10-8-6-5-4-3-2-1) carry across the four rounds.
 
 The mechanics with names: **drift-to-charge nitro in three tiers** — hold
 a slide and the sparks climb amber → blue → overdrive, the bottle fills
 faster, and gathering the slide up cleanly pays out a snap of pace — and
 the **Dustline slipstream**: sit in a rival's wake to gain +8% top speed
-and a trickle of charge, then spend it on the pass. Four garage chassis
+and a trickle of charge, then spend it on the pass. Your best lap on each
+circuit is kept as a **ghost** that replays against you from the next lap
+on, so the driver you are always chasing is yourself. Four garage chassis
 (GT coupe, desert buggy, rally wedge, aero prototype) trade speed,
 acceleration and grip; seven rival drivers carry archetypes — Apex
 Hunter, Late Braker, Drift King, Slipstreamer — across three difficulty
@@ -63,7 +69,7 @@ then open http://localhost:8080 in a desktop browser.
   broadcast instruments, garage and podium, `audio.js` the synthesised
   sound, `shots.js` the screenshot scenes.
 - `screenshots/` — four renders of the game itself, staged by `shots.js`
-  (see `shots.json`): the bridge cover, the twilight drift, the garage
+  (see `shots.json`): the rain cover, the twilight drift, the garage
   title, the podium finish.
 - `serve.ts` — a small static server for local play.
 

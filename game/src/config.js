@@ -1,5 +1,5 @@
 // DUSTLINE GP — shared constants: the canvas, the race format, the car
-// roster and garage, the three circuits of the Sun-to-Dusk championship and
+// roster and garage, the four circuits of the Sun-to-Dusk championship and
 // their palettes. Every other module reads its numbers from here.
 
 export const VIEW = { width: 1280, height: 800 };
@@ -68,10 +68,12 @@ export const PALETTE = {
 };
 
 /**
- * The Sun-to-Dusk championship: three circuits, three lights. Each one
+ * The Sun-to-Dusk championship: four circuits, four lights. Each one
  * carries its own loop (control points the spline smooths), its river (an
  * empty list is a dry course), its grandstand, the sun's shadow offset, an
- * optional colour wash laid over the world, and palette overrides.
+ * optional colour wash laid over the world, and palette overrides. A
+ * circuit may also carry `rain` (the storm systems in race.js/render.js)
+ * and `gripMul`, a uniform grip multiplier for a wet road.
  */
 export const CIRCUITS = [
   {
@@ -140,6 +142,37 @@ export const CIRCUITS = [
       rockLight: '#62496b', asphalt: '#373442', asphaltEdge: '#2a2833',
       kerbA: '#d8cede', kerbB: '#93333f', cactus: '#3f7a58', scrub: '#8a7a52',
       bridge: '#6e5136', bridgeDark: '#54401f',
+    },
+  },
+  {
+    id: 'monsoon',
+    name: 'MONSOON COAST',
+    badge: 'STORM',
+    // The rain finale: a causeway straight over the tidal channel, a
+    // tightening climb to the east hairpin, S-curves along the north
+    // shore, and the lighthouse sweep back to the line. Wet throughout:
+    // grip is scaled for every car, the player's and the rivals' alike.
+    points: [
+      [480, 1420], [1020, 1500], [1520, 1440], [1900, 1520],
+      [2280, 1400], [2500, 1200], [2600, 1010], [2470, 860],
+      [2210, 880], [1980, 700], [1700, 800], [1470, 660],
+      [1180, 760], [900, 620], [600, 700], [430, 950],
+      [470, 1200],
+    ],
+    river: [
+      [2080, -80], [1980, 500], [2120, 1000], [2000, 1500], [2100, 2080],
+    ],
+    grandstand: { x: 820, y: 1700, width: 560, height: 92, angle: -0.02 },
+    sun: { x: 5, y: 6 },
+    wash: 'rgba(10,16,34,0.34)',
+    night: true,
+    rain: true,
+    gripMul: 0.88,
+    palette: {
+      sand: '#5f6f60', sandDark: '#4d5c4f', rock: '#4b5158', rockDark: '#363c44',
+      rockLight: '#626a72', asphalt: '#31363d', asphaltEdge: '#23272d',
+      kerbA: '#d3dade', kerbB: '#a33327', river: '#3d6e8c', riverDeep: '#2a5269',
+      bridge: '#6b4e33', bridgeDark: '#4f3a24', cactus: '#3e6b4a', scrub: '#5a6b42',
     },
   },
 ];

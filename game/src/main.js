@@ -1,20 +1,23 @@
 // DUSTLINE GP — boot and the page loop.
 //
 // The game in one paragraph: a top-down canyon racer built on a fixed-step
-// (60 Hz) deterministic simulation. Three circuits form the Sun-to-Dusk
+// (60 Hz) deterministic simulation. Four circuits form the Sun-to-Dusk
 // championship — Dustline Canyon at noon, Copper Mesa Switchbacks at
-// sunset, Saltflat Nightfall at twilight with real headlight cones — raced
-// as a three-round Grand Prix with F1-style points, or as single races.
-// Four chassis in the garage trade speed, acceleration and grip. The
-// signature mechanics are drift-to-charge nitro in three tiers (amber,
-// blue, overdrive — with a snap of pace for gathering a long slide up
-// cleanly) and the Dustline slipstream: ride a rival's wake for pace and
-// charge. Rival drivers carry named archetypes (Apex Hunter, Late Braker,
-// Drift King, Slipstreamer) across three difficulty levels. The broadcast
-// HUD shows sector splits, live interval gaps, an arc tachometer with a
-// six-gear readout, and the results screen is a podium with lap splits and
-// race awards. All sound is procedural WebAudio; all randomness is seeded,
-// so a seed always stages the same race — which is how the screenshots in
+// sunset, Saltflat Nightfall at twilight with real headlight cones, and
+// Monsoon Coast, a rain-soaked night finale where every car slides on the
+// same reduced grip — raced as a four-round Grand Prix with F1-style
+// points, or as single races. Four chassis in the garage trade speed,
+// acceleration and grip. The signature mechanics are drift-to-charge nitro
+// in three tiers (amber, blue, overdrive — with a snap of pace for
+// gathering a long slide up cleanly) and the Dustline slipstream: ride a
+// rival's wake for pace and charge. Your best lap on each circuit is kept
+// as a ghost that replays against you from the next lap on. Rival drivers
+// carry named archetypes (Apex Hunter, Late Braker, Drift King,
+// Slipstreamer) across three difficulty levels. The broadcast HUD shows
+// sector splits, live interval gaps, an arc tachometer with a six-gear
+// readout, and the results screen is a podium with lap splits and race
+// awards. All sound is procedural WebAudio; all randomness is seeded, so a
+// seed always stages the same race — which is how the screenshots in
 // shots.js are honest renders of real play.
 
 import { CIRCUITS, DIFFICULTY, STEP, VIEW } from './config.js';
@@ -122,7 +125,7 @@ function startMeet() {
 
 /** After a finish: the next championship round, or back to the garage. */
 function advanceFromResults() {
-  if (meet && meet.mode === 'gp' && meet.round < 2) {
+  if (meet && meet.mode === 'gp' && meet.round < CIRCUITS.length - 1) {
     meet.round += 1;
     loadRace(meet.round, false);
     paused = false;
@@ -147,7 +150,7 @@ function handleTitleKeys() {
       selection.carIndex = (selection.carIndex + dir + 4) % 4;
       loadRace(race.circuitIndex, true); // the garage pick re-skins the demo car
     } else if (selection.focus === 'circuit') {
-      selection.circuitIndex = (selection.circuitIndex + dir + 3) % 3;
+      selection.circuitIndex = (selection.circuitIndex + dir + CIRCUITS.length) % CIRCUITS.length;
       loadRace(selection.circuitIndex, true);
     } else if (selection.focus === 'mode') {
       selection.mode = selection.mode === 'gp' ? 'single' : 'gp';
@@ -184,8 +187,12 @@ function handleTitleClick() {
 // Screenshot mode: stage one scene, draw it once, and say so.
 if (params.has('shot')) {
   const scene = params.get('shot');
-  const circuitFor = { race: 0, drift: 2, title: 0, finish: 0 };
-  const gpMeet = { mode: 'gp', round: 0, points: [0, 0, 0, 0, 0, 0, 0, 0], aiScale: 1 };
+  const circuitFor = { race: 3, drift: 2, title: 0, finish: 3 };
+  // The finish still is the championship's last round: three rounds are
+  // already in the book, so the podium carries the full four-round table.
+  const gpMeet = scene === 'finish'
+    ? { mode: 'gp', round: 3, points: [21, 17, 14, 11, 9, 6, 4, 2], aiScale: 1 }
+    : { mode: 'gp', round: 0, points: [0, 0, 0, 0, 0, 0, 0, 0], aiScale: 1 };
   loadRace(circuitFor[scene] ?? 0, false, gpMeet);
   race.attract = false;
   stageShot(scene, race);

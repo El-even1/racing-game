@@ -4,13 +4,14 @@
 // every frame is a moment the game itself produced and the same seed
 // always stages the same scene. The maker's script (shots.json) lists the
 // scenes to take. The four shots are staged to prove four different
-// systems: the bridge cover (pack racing, slipstream, nitro on the noon
-// circuit), the twilight drift (headlight cones, tiered sparks, tyre
-// smoke at the tyre-walled hairpin), the garage title screen, and the
-// podium finish.
+// systems: the rain cover (a pack fight on Monsoon Coast, spray flying,
+// headlights on in the storm), the twilight drift (headlight cones,
+// tiered sparks, tyre smoke at the tyre-walled hairpin), the garage title
+// screen, and the podium finish of the championship's final round.
 
 import { PHASE, advance, startRace } from './race.js';
 import { driveAI } from './ai.js';
+import { forwardSpeed } from './car.js';
 
 const PILOT = { name: 'PILOT', skill: 0.995, nerve: 0.96, line: 0 };
 
@@ -99,11 +100,35 @@ function stageFinish(race) {
   }
 }
 
+/**
+ * The rain cover: a genuine pack fight on the wet circuit, the field
+ * bunched around the player's car at speed, spray up off every tyre.
+ */
+function stageRain(race) {
+  beginRacing(race);
+  let t = 0;
+  // First pass: a three-car pack at full pace around the player — but not
+  // before the launch is history: the grid itself is a pack at speed, and
+  // a cover of the start clump proves nothing about the racing.
+  while (t < 60) {
+    run(race, 0.25);
+    t += 0.25;
+    if (t >= 7 && packSize(race, 320) >= 3 && Math.abs(forwardSpeed(race.player)) > 130) return;
+  }
+  // Second pass: a pair and pace still make the cover.
+  while (t < 100) {
+    run(race, 0.25);
+    t += 0.25;
+    if (t >= 7 && packSize(race, 320) >= 2 && Math.abs(forwardSpeed(race.player)) > 100) return;
+  }
+}
+
 /** Stage the named scene on a fresh race and leave it ready to draw. */
 export function stageShot(name, race) {
   switch (name) {
     case 'race':
-      stageRace(race);
+      if (race.circuit.rain) stageRain(race);
+      else stageRace(race);
       break;
     case 'drift':
       stageDrift(race);

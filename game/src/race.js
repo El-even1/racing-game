@@ -3,7 +3,7 @@
 // the live standings, sector timing, lap timing, and the results. On top of
 // the v1 rules sit the v2 systems: slipstream drafting (ride a rival's
 // dustline for pace and charge), a championship meet that carries points
-// across the three Sun-to-Dusk rounds, race awards, and the trackside
+// across the four Sun-to-Dusk rounds, race awards, and the trackside
 // effects — tyre smoke, tiered drift sparks, nitro flame, wind ribbons and
 // dust, all thrown off by one seeded random source so a given seed always
 // stages the same race. Rendering and sound live elsewhere; this module
@@ -16,6 +16,15 @@ import { driveAI, makeDriver } from './ai.js';
 import { makeRandom } from './random.js';
 
 export const PHASE = { TITLE: 'title', COUNTDOWN: 'countdown', RACING: 'racing', FINISHED: 'finished' };
+
+/**
+ * The session's best-lap ghosts, one per circuit: the samples of the
+ * player's fastest lap, kept by this module so they survive from race to
+ * race for as long as the page is open. A stored ghost replays against the
+ * player from the next lap on — set a faster lap and it is replaced on the
+ * spot, so the ghost is always your own best self to chase.
+ */
+const ghostStore = new Map();
 
 export function createRace(seed, opts = {}) {
   const circuitIndex = opts.circuit ?? 0;
@@ -30,6 +39,11 @@ export function createRace(seed, opts = {}) {
       body: pick.body, paint: pick.paint, trim: pick.trim,
       topSpeed: pick.topSpeed, accel: pick.accel, grip: pick.grip,
     });
+  }
+  // A wet circuit scales every car's grip by the same factor — the player
+  // and the whole field slide together, so the rain is weather, not a tax.
+  if (circuit.gripMul) {
+    for (const car of cars) car.grip *= circuit.gripMul;
   }
   const race = {
     track,
@@ -51,6 +65,9 @@ export function createRace(seed, opts = {}) {
     popups: [],
     rng: makeRandom(seed * 40503 + circuitIndex * 977 + 11),
     bestSectors: [Infinity, Infinity, Infinity],
+    ghostPlay: null, // the stored best-lap ghost for this circuit, if any
+    ghostBuf: [], // the player's samples on the lap being driven now
+    ghostNow: null, // where the ghost is this step (null = not on track)
     playerPlacePrev: ROSTER.length,
     thudCooldown: 0,
     chimeCooldown: 0,
@@ -97,6 +114,7 @@ export function gridPositions(race) {
     car.lapSectors = [null, null, null];
     car.lastSectors = null;
     car.bestSectors = null;
+    car.crossed = false; // has not yet crossed the line to open a timed lap
   }
 }
 
@@ -112,6 +130,11 @@ export function startRace(race) {
   race.particles.length = 0;
   race.popups.length = 0;
   race.bestSectors = [Infinity, Infinity, Infinity];
+  // The ghost lines up with the field: the session's best lap on this
+  // circuit, ready to be chased from the player's first timed lap.
+  race.ghostPlay = ghostStore.get(race.circuitIndex) ?? null;
+  race.ghostBuf = [];
+  race.ghostNow = null;
   race.playerPlacePrev = race.cars.length;
   race.result = null;
 }
@@ -197,6 +220,19 @@ export function stepRace(race, dt, playerControl, audio) {
     race.chimeCooldown = 1.2;
   }
   race.playerPlacePrev = place;
+
+  // The ghost: record the player's lap as it is driven (the buffer is
+  // opened and closed at the line in updateProgress), and place the stored
+  // best lap alongside, indexed by the time into the player's current lap.
+  race.ghostNow = null;
+  if (!race.attract) {
+    const p = race.player;
+    if (p.crossed) race.ghostBuf.push({ x: p.x, y: p.y, angle: p.angle });
+    if (race.ghostPlay && p.crossed) {
+      const idx = Math.floor((race.raceTime - p.lapStart) / STEP);
+      race.ghostNow = race.ghostPlay.samples[idx] ?? null;
+    }
+  }
 
   updateEffects(race, dt);
 }
@@ -292,6 +328,8 @@ function updateProgress(race, car, audio) {
     car.lapStart = race.raceTime;
     car.sectorStart = race.raceTime;
     car.sector = 0;
+    car.crossed = true;
+    if (car === race.player) race.ghostBuf = []; // the timed lap starts here
     return;
   }
   if (car.gate < 3) return; // crossed without the gates: the lap does not count
@@ -301,10 +339,23 @@ function updateProgress(race, car, audio) {
   car.lapStart = race.raceTime;
   car.sectorStart = race.raceTime;
   car.sector = 0;
+  car.crossed = true;
   if (lapTime > 5) {
     car.lastLap = lapTime;
     car.lapTimes.push(lapTime);
     if (car.bestLap === 0 || lapTime < car.bestLap) car.bestLap = lapTime;
+    // A session-best lap becomes the ghost: its samples replace the stored
+    // recording, and the new ghost takes the track immediately, replaying
+    // against the lap the player has just begun.
+    if (car === race.player && !race.attract) {
+      const stored = ghostStore.get(race.circuitIndex);
+      if (race.ghostBuf.length > 60 && (!stored || lapTime < stored.time)) {
+        ghostStore.set(race.circuitIndex, { time: lapTime, samples: race.ghostBuf });
+        race.ghostPlay = ghostStore.get(race.circuitIndex);
+        if (car.lap < RACE.laps) addPopup(race, car.x, car.y - 44, 'GHOST SET — CHASE IT', '#a5d8ff', 19);
+      }
+      race.ghostBuf = [];
+    }
     // The lap's third sector is whatever the lap left over.
     if (car.lapSectors[0] != null && car.lapSectors[1] != null) {
       car.lastSectors = [car.lapSectors[0], car.lapSectors[1], Math.max(0, lapTime - car.lapSectors[0] - car.lapSectors[1])];
@@ -431,6 +482,20 @@ function updateEffects(race, dt) {
         emitSparks(race, car.x - cos * 16, car.y - sin * 16, SPARK_COLOURS[car.driftTier] ?? SPARK_COLOURS[1], car.driftTier >= 3 ? 3 : car.driftTier);
       }
     }
+    // Rain spray: on a wet circuit every car at speed throws a rooster
+    // tail of water off its rear tyres, on the road and off it alike.
+    if (race.circuit.rain && speed > 70 && rng() < 0.85) {
+      for (const side of [-8.6, 8.6]) {
+        race.particles.push({
+          kind: 'spray',
+          x: car.x - cos * 17 - sin * side + (rng() - 0.5) * 4,
+          y: car.y - sin * 17 + cos * side + (rng() - 0.5) * 4,
+          vx: -car.vx * 0.22 + (rng() - 0.5) * 30,
+          vy: -car.vy * 0.22 + (rng() - 0.5) * 30,
+          life: 0.38 + rng() * 0.3, maxLife: 0.68, size: 4 + rng() * 4,
+        });
+      }
+    }
     // Off-track dust, kicked up behind the car.
     if (car.offTrack && speed > 60 && rng() < 0.6) {
       race.dust.push({
@@ -487,6 +552,7 @@ function updateEffects(race, dt) {
     p.x += p.vx * dt;
     p.y += p.vy * dt;
     if (p.kind === 'smoke') p.size += 26 * dt;
+    if (p.kind === 'spray') p.size += 30 * dt;
     if (p.life <= 0) race.particles.splice(i, 1);
   }
   if (race.particles.length > 900) race.particles.splice(0, race.particles.length - 900);

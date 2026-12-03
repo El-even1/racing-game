@@ -97,12 +97,30 @@ export function drawWorld(ctx, race, staticLayer) {
   }
 
   const light = { sunX: circuit.sun.x * 0.22, sunY: circuit.sun.y * 0.28, night: circuit.night };
+
+  // The ghost of the player's best lap, translucent cyan, drawn under the
+  // living field so a real car always passes in front of the memory.
+  if (race.ghostNow) {
+    ctx.save();
+    ctx.globalAlpha = 0.42;
+    drawCar(ctx, {
+      x: race.ghostNow.x, y: race.ghostNow.y, angle: race.ghostNow.angle,
+      steer: 0, body: race.player.body, paint: '#8fd4f2', trim: '#eaf7ff',
+      braking: false, drifting: false,
+    }, false, light);
+    ctx.restore();
+  }
+
   const order = [...race.cars].sort((a, b) => a.y - b.y);
   for (const car of order) drawCar(ctx, car, car === race.player, light);
 
   if (circuit.night) drawHeadlights(ctx, race);
   drawPopups(ctx, race);
   ctx.restore();
+
+  // Rain, drawn in screen space straight off the race clock: every drop
+  // falls the same slant, so a staged frame and a live one agree.
+  if (circuit.rain) drawRain(ctx, race);
 
   // Speed lines rake the frame edges while the player is on the nitro.
   const player = race.player;
@@ -138,6 +156,11 @@ function drawParticles(ctx, race) {
     const t = Math.max(0, p.life / p.maxLife);
     if (p.kind === 'smoke') {
       ctx.fillStyle = race.circuit.night ? `rgba(200,200,215,${0.30 * t})` : `rgba(238,228,205,${0.42 * t})`;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+      ctx.fill();
+    } else if (p.kind === 'spray') {
+      ctx.fillStyle = `rgba(196,220,238,${0.30 * t})`;
       ctx.beginPath();
       ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
       ctx.fill();
@@ -192,6 +215,34 @@ function drawHeadlights(ctx, race) {
     ctx.beginPath();
     ctx.arc(nx, ny, 6.5, 0, Math.PI * 2);
     ctx.fill();
+  }
+  ctx.restore();
+}
+
+/**
+ * The storm itself: two depths of rain streaks slanting past the camera.
+ * Stateless — each drop's home is a hash of its index, and the race clock
+ * slides it down the frame — so the weather never touches the simulation.
+ */
+function drawRain(ctx, race) {
+  const t = race.raceTime;
+  ctx.save();
+  ctx.lineCap = 'round';
+  for (const layer of [{ n: 90, speed: 560, len: 15, alpha: 0.20, width: 1.3 }, { n: 55, speed: 760, len: 21, alpha: 0.32, width: 1.8 }]) {
+    ctx.strokeStyle = `rgba(188,216,238,${layer.alpha})`;
+    ctx.lineWidth = layer.width;
+    ctx.beginPath();
+    for (let i = 0; i < layer.n; i += 1) {
+      const r = makeRandom(i * 7919 + layer.n * 131 + 7);
+      const baseX = r() * (VIEW.width + 240) - 120;
+      const baseY = r() * (VIEW.height + 200);
+      const fall = VIEW.height + 200;
+      const y = ((baseY + t * layer.speed) % fall) - 100;
+      const x = baseX + y * 0.16; // the wind's slant, shared by every drop
+      ctx.moveTo(x, y);
+      ctx.lineTo(x - layer.len * 0.16, y - layer.len);
+    }
+    ctx.stroke();
   }
   ctx.restore();
 }
@@ -261,6 +312,7 @@ export function renderStaticLayer(track) {
   drawRiver(ctx, track);
   drawMesas(ctx, track);
   drawRoad(ctx, track);
+  if (track.circuit.rain) drawWetLayer(ctx, track);
   drawFurniture(ctx, track);
   drawGrandstand(ctx, track);
   drawPitApron(ctx, track);
@@ -433,6 +485,42 @@ function drawRoad(ctx, track) {
   drawBridges(ctx, track);
   drawStartLine(ctx, track);
   drawGantry(ctx, track);
+}
+
+/**
+ * Standing water on a rain circuit: a pale sheen down the road's length
+ * and puddles pooled on the racing surface, glinting under the storm
+ * light. Puddles keep off the bridges — water runs off a deck.
+ */
+function drawWetLayer(ctx, track) {
+  const samples = track.samples;
+  ctx.save();
+  ctx.lineJoin = 'round';
+  ctx.strokeStyle = 'rgba(185,215,240,0.10)';
+  ctx.lineWidth = HALF_WIDTH * 1.7;
+  smoothClosedPath(ctx, samples);
+  ctx.stroke();
+  const next = makeRandom(9182);
+  for (let i = 60; i < samples.length; i += 46 + Math.floor(next() * 60)) {
+    const s = samples[i];
+    if (s.bridge) continue;
+    const side = (next() - 0.5) * 52;
+    const x = s.x + s.nx * side;
+    const y = s.y + s.ny * side;
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(s.angle);
+    ctx.fillStyle = 'rgba(178,208,232,0.17)';
+    ctx.beginPath();
+    ctx.ellipse(0, 0, 24 + next() * 24, 9 + next() * 8, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = 'rgba(225,242,255,0.10)';
+    ctx.beginPath();
+    ctx.ellipse(-4, -2, 11 + next() * 10, 4 + next() * 3, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+  ctx.restore();
 }
 
 function drawBridges(ctx, track) {

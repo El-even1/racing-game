@@ -1,5 +1,6 @@
-// DUSTLINE GP — shared constants: the canvas, the race format, the car roster
-// and the canyon palette. Every other module reads its numbers from here.
+// DUSTLINE GP — shared constants: the canvas, the race format, the car
+// roster and garage, the three circuits of the Sun-to-Dusk championship and
+// their palettes. Every other module reads its numbers from here.
 
 export const VIEW = { width: 1280, height: 800 };
 
@@ -13,16 +14,38 @@ export const RACE = {
 
 export const STEP = 1 / 60;
 
-/** The eight entrants: paint, trim and the small handling differences between them. */
+/** Championship points for places 1..8, F1-style. */
+export const POINTS = [10, 8, 6, 5, 4, 3, 2, 1];
+
+/** The eight entrants: paint, trim, body silhouette and handling differences. */
 export const ROSTER = [
-  { name: 'YOU', paint: '#e33f2e', trim: '#ffd23e', topSpeed: 306, accel: 218, grip: 7.4 },
-  { name: 'VERA', paint: '#2e7fe3', trim: '#ffffff', topSpeed: 300, accel: 210, grip: 7.1 },
-  { name: 'MILO', paint: '#37b24d', trim: '#ffe066', topSpeed: 297, accel: 214, grip: 7.2 },
-  { name: 'SABLE', paint: '#343a40', trim: '#ff922b', topSpeed: 302, accel: 206, grip: 7.0 },
-  { name: 'PILAR', paint: '#f2f2f2', trim: '#e33f2e', topSpeed: 295, accel: 216, grip: 7.3 },
-  { name: 'OTTO', paint: '#ff922b', trim: '#343a40', topSpeed: 299, accel: 208, grip: 6.9 },
-  { name: 'NIXA', paint: '#9775fa', trim: '#e7f5ff', topSpeed: 301, accel: 209, grip: 7.15 },
-  { name: 'DUKE', paint: '#ffd23e', trim: '#212529', topSpeed: 296, accel: 212, grip: 7.05 },
+  { name: 'YOU', body: 'gt', paint: '#e33f2e', trim: '#ffd23e', topSpeed: 306, accel: 218, grip: 7.4 },
+  { name: 'VERA', body: 'proto', paint: '#2e7fe3', trim: '#ffffff', topSpeed: 300, accel: 210, grip: 7.1 },
+  { name: 'MILO', body: 'buggy', paint: '#37b24d', trim: '#ffe066', topSpeed: 297, accel: 214, grip: 7.2 },
+  { name: 'SABLE', body: 'wedge', paint: '#343a40', trim: '#ff922b', topSpeed: 302, accel: 206, grip: 7.0 },
+  { name: 'PILAR', body: 'gt', paint: '#f2f2f2', trim: '#e33f2e', topSpeed: 295, accel: 216, grip: 7.3 },
+  { name: 'OTTO', body: 'buggy', paint: '#ff922b', trim: '#343a40', topSpeed: 299, accel: 208, grip: 6.9 },
+  { name: 'NIXA', body: 'proto', paint: '#9775fa', trim: '#e7f5ff', topSpeed: 301, accel: 209, grip: 7.15 },
+  { name: 'DUKE', body: 'wedge', paint: '#ffd23e', trim: '#212529', topSpeed: 296, accel: 212, grip: 7.05 },
+];
+
+/**
+ * The four chassis the player can pick in the garage. Same names on the
+ * timing tower (you are always YOU); what changes is the car under you:
+ * silhouette, paint and the speed/accel/grip trade-off.
+ */
+export const GARAGE = [
+  { body: 'gt', label: 'VIPER GT', paint: '#e33f2e', trim: '#ffd23e', topSpeed: 306, accel: 218, grip: 7.4, blurb: 'The balanced coupe. No weaknesses, no excuses.' },
+  { body: 'buggy', label: 'DUSTBUGGY', paint: '#ff922b', trim: '#343a40', topSpeed: 296, accel: 234, grip: 6.85, blurb: 'Featherweight tramp. Launches hardest, slides happiest.' },
+  { body: 'wedge', label: 'WEDGE RS', paint: '#2e7fe3', trim: '#ffffff', topSpeed: 313, accel: 207, grip: 7.2, blurb: 'Rally wedge. Top-end pace, lazy off the line.' },
+  { body: 'proto', label: 'AERO PROTO', paint: '#9775fa', trim: '#e7f5ff', topSpeed: 319, accel: 225, grip: 6.65, blurb: 'Aero prototype. Fastest thing here — and the loosest.' },
+];
+
+/** Difficulty presets: a straight multiplier on every rival's skill. */
+export const DIFFICULTY = [
+  { id: 'CLUB', aiScale: 0.965 },
+  { id: 'PRO', aiScale: 1.0 },
+  { id: 'ACE', aiScale: 1.035 },
 ];
 
 export const PALETTE = {
@@ -43,3 +66,74 @@ export const PALETTE = {
   scrub: '#a9834f',
   line: '#f5efe2',
 };
+
+/**
+ * The Sun-to-Dusk championship: three circuits, three lights. Each one
+ * carries its own loop (control points the spline smooths), its river (an
+ * empty list is a dry course), its grandstand, the sun's shadow offset, an
+ * optional colour wash laid over the world, and palette overrides.
+ */
+export const CIRCUITS = [
+  {
+    id: 'dustline',
+    name: 'DUSTLINE CANYON',
+    badge: 'NOON',
+    points: [
+      [520, 1500], [1100, 1565], [1700, 1505], [2150, 1425],
+      [2450, 1180], [2525, 880], [2385, 640], [2050, 700],
+      [1750, 520], [1350, 430], [950, 470], [620, 620],
+      [430, 900], [405, 1200], [560, 1335],
+    ],
+    river: [
+      [1230, -80], [1360, 420], [1180, 950], [1420, 1480], [1270, 2080],
+    ],
+    grandstand: { x: 760, y: 1690, width: 560, height: 92, angle: -0.03 },
+    sun: { x: 10, y: 15 },
+    wash: null,
+    night: false,
+    palette: {},
+  },
+  {
+    id: 'copper',
+    name: 'COPPER MESA SWITCHBACKS',
+    badge: 'SUNSET',
+    points: [
+      [600, 1500], [1150, 1580], [1500, 1380], [1350, 1120],
+      [1750, 950], [2150, 1080], [2480, 860], [2300, 560],
+      [1900, 640], [1650, 380], [1200, 470], [900, 300],
+      [560, 520], [380, 850], [520, 1150], [400, 1380],
+    ],
+    river: [
+      [2780, -80], [2680, 500], [2840, 1100], [2720, 2080],
+    ],
+    grandstand: { x: 720, y: 1700, width: 520, height: 92, angle: 0.02 },
+    sun: { x: 38, y: 17 },
+    wash: 'rgba(255,110,25,0.10)',
+    night: false,
+    palette: {
+      sand: '#e59a52', sandDark: '#cd7a38', rock: '#a8401f', rockDark: '#7e2c14',
+      rockLight: '#d06a35', asphalt: '#4a403c', scrub: '#b0823f', river: '#2a8d84', riverDeep: '#1f6f66',
+    },
+  },
+  {
+    id: 'saltflat',
+    name: 'SALTFLAT NIGHTFALL',
+    badge: 'TWILIGHT',
+    points: [
+      [500, 1400], [1100, 1520], [1800, 1500], [2400, 1330],
+      [2620, 950], [2400, 600], [1900, 430], [1300, 380],
+      [800, 470], [480, 760], [420, 1080],
+    ],
+    river: [],
+    grandstand: { x: 900, y: 1660, width: 560, height: 92, angle: -0.02 },
+    sun: { x: 6, y: 7 },
+    wash: 'rgba(18,14,58,0.30)',
+    night: true,
+    palette: {
+      sand: '#8d7d90', sandDark: '#74637a', rock: '#4c3752', rockDark: '#382842',
+      rockLight: '#62496b', asphalt: '#373442', asphaltEdge: '#2a2833',
+      kerbA: '#d8cede', kerbB: '#93333f', cactus: '#3f7a58', scrub: '#8a7a52',
+      bridge: '#6e5136', bridgeDark: '#54401f',
+    },
+  },
+];

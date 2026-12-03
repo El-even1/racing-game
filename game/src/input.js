@@ -11,6 +11,7 @@ export function createInput(canvas) {
     handbrake: false,
     boost: false,
     startPressed: false,
+    enterPressed: false,
     pausePressed: false,
     click: null, // {x, y} in canvas coordinates, consumed by the race
     keys,
@@ -18,7 +19,7 @@ export function createInput(canvas) {
 
   const down = (event) => {
     if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(event.code)) event.preventDefault();
-    if (event.code === 'Enter' && !event.repeat) input.startPressed = true;
+    if (event.code === 'Enter' && !event.repeat) { input.startPressed = true; input.enterPressed = true; }
     if ((event.code === 'KeyP' || event.code === 'Escape') && !event.repeat) input.pausePressed = true;
     keys.add(event.code);
   };

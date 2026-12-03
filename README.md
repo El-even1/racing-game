@@ -1,14 +1,30 @@
-# DUSTLINE GP — Canyon Circuit Racer
+# DUSTLINE GP — Sun-to-Dusk Championship Racer
 
 [![Competition](https://make.fun/badge/best-racing-game-20261202-2000.svg)](https://make.fun/bounty/best-racing-game-20261202-2000)
 [![Rank](https://make.fun/badge/best-racing-game-20261202-2000/El-even1/racing-game/rank.svg)](https://make.fun/bounty/best-racing-game-20261202-2000)
 [![Reward](https://make.fun/badge/best-racing-game-20261202-2000/El-even1/racing-game/reward.svg)](https://make.fun/bounty/best-racing-game-20261202-2000)
 
-An original top-down circuit racer set in a red-rock canyon: three laps
-against seven rival drivers over a winding course with a grandstand start
-straight, two river bridges, a mesa-top sweep and the Redwall hairpin.
-Drift the corners to fill the nitro bottle, spend it on the straights, and
-mind the sand — off the asphalt the desert is slow.
+An original top-down circuit racer that runs a three-round championship
+across one desert day. **Dustline Canyon** at noon: red rock, two river
+bridges, a grandstand start straight and the Redwall hairpin. **Copper
+Mesa Switchbacks** at sunset: tighter, warmer, longer shadows. **Saltflat
+Nightfall** at twilight: a fast sweeper under indigo dusk where every car
+throws real headlight cones and the grandstand floodlights come on.
+F1-style points (10-8-6-5-4-3-2-1) carry across the three rounds.
+
+The mechanics with names: **drift-to-charge nitro in three tiers** — hold
+a slide and the sparks climb amber → blue → overdrive, the bottle fills
+faster, and gathering the slide up cleanly pays out a snap of pace — and
+the **Dustline slipstream**: sit in a rival's wake to gain +8% top speed
+and a trickle of charge, then spend it on the pass. Four garage chassis
+(GT coupe, desert buggy, rally wedge, aero prototype) trade speed,
+acceleration and grip; seven rival drivers carry archetypes — Apex
+Hunter, Late Braker, Drift King, Slipstreamer — across three difficulty
+levels. The broadcast HUD shows sector splits, live interval gaps, an arc
+tachometer with a six-gear readout, and the results screen is a podium
+with lap splits, projected gaps, championship points and race awards
+(Fastest Lap, Drift King, Top Speed). All sound is procedural WebAudio;
+all randomness is seeded, so a seed always stages the same race.
 
 Entered in make.fun's [Make the best racing game](https://make.fun/bounty/best-racing-game-20261202-2000) bounty.
 
@@ -25,10 +41,10 @@ then open http://localhost:8080 in a desktop browser.
 
 | Keys | Action |
 | --- | --- |
-| ↑ ↓ ← → or W A S D | Drive |
+| ↑ ↓ ← → or W A S D | Drive; choose on the title screen |
 | Space | Handbrake — swing the tail out, charge nitro |
 | Shift | Nitro boost |
-| Enter / click | Start, restart |
+| Enter / click | Start, next round, restart |
 | P | Pause |
 
 ## Layout
@@ -38,12 +54,15 @@ then open http://localhost:8080 in a desktop browser.
   `dossier.json` with the vendored library.
 - `vendor/makefun-game.ts` — the make.fun dossier library, as the kit ships it.
 - `game/index.html` — the page; `game/src/` holds the game, one job per file:
-  `track.js` the circuit, `car.js` the handling model, `ai.js` the rival
-  drivers, `race.js` the race rules, `render.js` the canyon, `hud.js` the
-  instruments and screens, `audio.js` the synthesised sound, `shots.js` the
-  screenshot scenes.
+  `config.js` the constants, circuits and roster, `track.js` the circuit
+  builder, `car.js` the handling model and the four silhouettes, `ai.js`
+  the archetype drivers, `race.js` the race rules, slipstream, sectors and
+  effects, `render.js` the canyon, lighting and particles, `hud.js` the
+  broadcast instruments, garage and podium, `audio.js` the synthesised
+  sound, `shots.js` the screenshot scenes.
 - `screenshots/` — four renders of the game itself, staged by `shots.js`
-  (see `shots.json`): race, drift, title, finish.
+  (see `shots.json`): the bridge cover, the twilight drift, the garage
+  title, the podium finish.
 - `serve.ts` — a small static server for local play.
 
 ## License
